@@ -1,0 +1,31 @@
+# All project settings in one place.
+
+paths:
+  competition: rsna-pneumonia-detection-challenge
+  data_dir: /content/data                            # local Colab disk (wiped at every session)
+  project_dir: /content/drive/MyDrive/rsna_pneumonia # persistent storage on Google Drive
+
+images:
+  raw_size: 1024      # original DICOM resolution
+  img_size: 224       # resolution after resizing
+  crop_size: 190      # central crop for the border-crop experiment
+
+split:
+  holdout_size: 0.30  # validation + test together -> 70/15/15
+
+training:
+  seed: 42
+  batch_size: 64
+  num_workers: 2
+  learning_rate: 0.0001
+  max_epochs: 15
+  patience: 4         # early stopping: epochs without improvement in validation loss
+  n_threads: 16       # parallel threads for reading DICOM files
+
+augmentation:
+  rotation: 5         # degrees
+  translate: [0.05, 0.05]
+  scale: [0.9, 1.1]
+
+evaluation:
+  recall_target: 0.85 # target sensitivity used to choose per-view thresholds
