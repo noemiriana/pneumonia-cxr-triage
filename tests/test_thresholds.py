@@ -77,6 +77,7 @@ def test_report_handles_no_predicted_positives():
 
 def test_perfect_classifier_has_auc_one():
     labels = np.array([0, 1] * 50)
-    views = np.array(["AP", "PA"] * 50)
+    views = np.array(["AP", "AP", "PA", "PA"] * 25)     # each view contains both classes
     probs = labels * 0.9 + 0.05
-    assert report(probs, labels, views, 0.5).loc["All", "AUC"] == 1.0
+    table = report(probs, labels, views, 0.5)
+    assert (table["AUC"] == 1.0).all()                   # overall, AP and PA
