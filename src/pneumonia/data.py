@@ -13,7 +13,7 @@ import pydicom
 import torch
 import torchvision.transforms as T
 from sklearn.model_selection import train_test_split
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
 from tqdm.auto import tqdm
 
 SPLITS = ["train", "val", "test"]
@@ -116,7 +116,7 @@ def load_or_make_split(patients, cfg):
     """Load the split saved on Drive, or create and save it (so it stays fixed across runs)."""
     path = cfg["paths"]["split_csv"]
     if os.path.exists(path):
-        return pd.read_csv(path)
+        return pd.read_csv(path).rename(columns={"proiezione": "view_position"})  # older files used the Italian name
     split_df = make_split(patients, cfg["split"]["holdout_size"], cfg["training"]["seed"])
     split_df.to_csv(path, index=False)
     return split_df
@@ -213,3 +213,11 @@ def make_loader(X, y, transform, cfg, shuffle=False, sampler=None):
                       shuffle=shuffle, sampler=sampler, num_workers=t["num_workers"],
                       pin_memory=torch.cuda.is_available(),
                       generator=torch.Generator().manual_seed(t["seed"]))
+
+def make_balanced_sampler(y, views, seed):
+    """Sampler that draws the 4 groups (target x view position) with equal frequency.
+    Weight of each image = 1 / size of its group."""
+    groups = pd.Series(y.astype(str)) + "_" + pd.Series(views)
+    weights = 1.0 / groups.map(groups.value_counts()).values
+    return WeightedRandomSampler(weights, num_samples=len(weights), replacement=True,
+                                 generator=torch.Generator().manual_seed(seed))
